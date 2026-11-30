@@ -148,6 +148,11 @@ impl ViewModel {
         }
     }
 
+    /// Drop a pending command approval (its request was cancelled with the question).
+    pub fn stop_waiting(&mut self) {
+        self.permission = None;
+    }
+
     /// Show a recalled background answer (`Ctrl+R`).
     pub fn restore(&mut self, view: &SessionView) {
         use popupai_core::session::Phase;

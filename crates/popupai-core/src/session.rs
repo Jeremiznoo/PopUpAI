@@ -289,6 +289,30 @@ impl SessionManager {
         }
     }
 
+    /// Take back the last question of the visible session: cancel it if its answer is
+    /// still being written, forget it and everything that followed, and return its text
+    /// so it can be edited and asked again. `None` when nothing was asked.
+    pub fn retract_last(&mut self) -> Option<(String, Vec<Effect>)> {
+        let session = self.active.as_mut()?;
+        let index = session
+            .messages
+            .iter()
+            .rposition(|m| m.role == Role::User)?;
+        let effects = if session.is_streaming() {
+            vec![Effect::CancelRequest(session.id)]
+        } else {
+            Vec::new()
+        };
+        let text = session.messages[index].text.clone();
+        session.messages.truncate(index);
+        session.phase = if session.messages.is_empty() {
+            Phase::Idle
+        } else {
+            Phase::Complete
+        };
+        Some((text, effects))
+    }
+
     /// Bring the background answer back into view. Refused if the visible
     /// session already has content, or if the answer has expired.
     pub fn resume_detached(&mut self, now: Instant) -> Option<SessionId> {
@@ -402,6 +426,50 @@ mod tests {
             .collect();
         assert_eq!(roles, [Role::User, Role::Assistant, Role::User]);
         assert_eq!(m.active().unwrap().messages()[1].text, "A naming system.");
+    }
+
+    #[test]
+    fn retracting_the_last_question_cancels_it_and_hands_it_back() {
+        let (mut m, t) = manager(DismissPolicy::default());
+        let id = m.open(t).id;
+        assert!(m.retract_last().is_none());
+
+        m.submit("What is DNS?").unwrap();
+        m.push_chunk(id, "A naming ");
+        let (text, effects) = m.retract_last().unwrap();
+        assert_eq!(text, "What is DNS?");
+        assert_eq!(effects, [Effect::CancelRequest(id)]);
+        assert!(m.active().unwrap().messages().is_empty());
+        assert_eq!(m.active().unwrap().phase(), Phase::Idle);
+        // A late chunk of the cancelled request is ignored, and the question can be asked again.
+        assert!(!m.push_chunk(id, "system."));
+        m.submit("What is a DNS record?").unwrap();
+        assert_eq!(m.active().unwrap().messages().len(), 1);
+    }
+
+    #[test]
+    fn retracting_keeps_the_earlier_turns() {
+        let (mut m, t) = manager(DismissPolicy::default());
+        let id = m.open(t).id;
+        m.submit("What is DNS?").unwrap();
+        m.push_chunk(id, "A naming system.");
+        m.finish(id);
+        m.submit("And DHCP?").unwrap();
+        m.push_chunk(id, "Addresses.");
+        m.finish(id);
+
+        let (text, effects) = m.retract_last().unwrap();
+        assert_eq!(text, "And DHCP?");
+        assert!(effects.is_empty());
+        let roles: Vec<_> = m
+            .active()
+            .unwrap()
+            .messages()
+            .iter()
+            .map(|x| x.role)
+            .collect();
+        assert_eq!(roles, [Role::User, Role::Assistant]);
+        assert_eq!(m.active().unwrap().phase(), Phase::Complete);
     }
 
     #[test]

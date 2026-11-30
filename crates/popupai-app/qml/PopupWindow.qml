@@ -813,8 +813,9 @@ Window {
                             event.accepted = true
                         } else if (event.key === Qt.Key_Up && input.text.length === 0
                                    && controller.question.length > 0) {
-                            // Bring the last question back to change it and ask again.
-                            input.text = controller.question
+                            // Edit the last question: its answer is dropped (stopped if it is
+                            // still being written) and the question comes back in the field.
+                            input.text = controller.editLast()
                             input.cursorPosition = input.text.length
                             event.accepted = true
                         } else if (isEnter) {
@@ -966,7 +967,7 @@ Window {
                     Heading { text: "Chat" }
                     Line { keys: "Enter"; what: "Send" }
                     Line { keys: "Shift+Enter"; what: "New line" }
-                    Line { keys: "Up arrow"; what: "In the empty field: edit your last question and ask again" }
+                    Line { keys: "Up arrow"; what: "In the empty field: cancel your last question and edit it" }
                     Line { keys: "/"; what: "Commands: /help, /shortcuts, /models, /settings, /shortcut (Tab completes)" }
                     Line { keys: "Ctrl+."; what: "Stop the answer" }
                     Line { keys: "Ctrl+R"; what: "Bring back an answer that finished in the background" }

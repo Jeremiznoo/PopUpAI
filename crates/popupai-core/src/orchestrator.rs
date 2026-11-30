@@ -668,6 +668,15 @@ impl Orchestrator {
         Inner::apply(&mut state, effects);
     }
 
+    /// The user wants to change their last question: abort its answer, forget the
+    /// exchange and return the question's text.
+    pub fn edit_last(&self) -> Option<String> {
+        let mut state = self.inner.state();
+        let (text, effects) = state.sessions.retract_last()?;
+        Inner::apply(&mut state, effects);
+        Some(text)
+    }
+
     /// Bring the background answer back into view.
     pub fn resume_detached(&self) -> Option<SessionId> {
         self.inner.state().sessions.resume_detached(Instant::now())

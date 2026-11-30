@@ -57,6 +57,12 @@ pub mod qobject {
         #[qinvokable]
         fn stop(self: Pin<&mut PopupController>);
 
+        /// Take back the last question (stopping its answer) and return its text to edit.
+        /// Empty when nothing was asked.
+        #[qinvokable]
+        #[cxx_name = "editLast"]
+        fn edit_last(self: Pin<&mut PopupController>) -> QString;
+
         /// Bring back an answer that finished in the background.
         #[qinvokable]
         fn resume(self: Pin<&mut PopupController>);
@@ -726,6 +732,22 @@ impl qobject::PopupController {
         app.orchestrator.stop();
         self.as_mut().rust_mut().get_mut().model.stop();
         self.sync();
+    }
+
+    fn edit_last(mut self: Pin<&mut Self>) -> QString {
+        let Some(app) = context::get() else {
+            return QString::default();
+        };
+        let Some(text) = app.orchestrator.edit_last() else {
+            return QString::default();
+        };
+        if let Some(view) = app.orchestrator.view() {
+            let model = &mut self.as_mut().rust_mut().get_mut().model;
+            model.restore(&view);
+            model.stop_waiting();
+        }
+        self.as_mut().sync();
+        QString::from(text.as_str())
     }
 
     fn resume(mut self: Pin<&mut Self>) {
