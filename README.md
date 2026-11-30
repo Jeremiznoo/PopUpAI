@@ -38,6 +38,7 @@ with your session.
 | Keys | |
 |---|---|
 | `Enter` / `Shift+Enter` | Send / new line |
+| `↑` (empty field) | Edit your last question and ask again |
 | `Ctrl+P` | Next view: chat → models → settings → chat; `→` goes back |
 | `/` | Commands: `/help`, `/shortcuts`, `/models`, `/settings` |
 | `Ctrl+F` (in models) | Favourite |

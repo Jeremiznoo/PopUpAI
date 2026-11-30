@@ -7,6 +7,7 @@ All notable changes are documented here. The format follows
 
 ### Added (since the first popup)
 
+- Up arrow in the empty question field brings back the last question of the session to edit and ask again.
 - Global shortcut through the XDG GlobalShortcuts portal (`popupai-platform`): registers
   the application id, binds one `toggle` shortcut with the preferred trigger converted to
   the portal format, turns `Activated` into a toggle, reports active / no key assigned /
